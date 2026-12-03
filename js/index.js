@@ -111,17 +111,21 @@ const tareasIniciales = [
     }
 ];
 
-// para recuperar tareas guardadas
-let tareas = JSON.parse(localStorage.getItem("tareasNebula")) || tareasIniciales;
-taskManager.tasks = tareas;
+// Cargar las tareas guardadas
+taskManager.load();
 
-taskManager.currentId = tareas.reduce(function(mayorId, tarea) {
-    return Math.max(mayorId, Number(tarea.id) || 0);
-}, 0);
-// para guardar las tareas en el navegador
-function guardarTareas() {
-    localStorage.setItem("tareasNebula", JSON.stringify(tareas));
+// Si es la primera vez que se abre la aplicación
+if (localStorage.getItem("tasks") === null) {
+    taskManager.tasks = tareasIniciales;
+
+    taskManager.currentId = tareasIniciales.reduce(function(mayorId, tarea) {
+        return Math.max(mayorId, Number(tarea.id) || 0);
+    }, 0);
+
+    taskManager.save();
 }
+
+let tareas = taskManager.tasks;
 
 // para mostrar las tareas en pantalla
 function mostrarTareas() {
@@ -142,6 +146,9 @@ function mostrarTareas() {
         const titulo = document.createElement("h5");
         titulo.classList.add("card-title");
         titulo.textContent = tarea.nombre;
+
+        const identificador = document.createElement("p");
+        identificador.textContent = "ID: " + tarea.id;
 
         const descripcion = document.createElement("p");
         descripcion.classList.add("card-text");
@@ -190,6 +197,7 @@ botonCompletar.textContent = tarea.completada
         // Organización de la tarjeta
         cuerpo.append(
             titulo,
+            identificador,
             descripcion,
             fecha,
             prioridad,
@@ -234,19 +242,22 @@ contenedorTareas.addEventListener("click", function(event) {
         }
     }
 
-    // Eliminar una tarea
-    if (event.target.classList.contains("delete-button")) {
-        const parentTask = event.target.parentElement;
-        const taskId = Number(parentTask.dataset.taskId);
+// Eliminar una tarea
+if (event.target.classList.contains("delete-button")) {
+    const parentTask = event.target.parentElement;
+    const taskId = Number(parentTask.dataset.taskId);
 
+    const confirmarEliminacion = confirm("¿Estás segura de que deseas eliminar esta tarea?");
+
+    if (confirmarEliminacion) {
         taskManager.deleteTask(taskId);
         tareas = taskManager.tasks;
 
         taskManager.save();
         taskManager.render();
     }
+}
 });
-
 // rsgitro de la una nueva tarea
 formulario.addEventListener("submit", function (event) {
     event.preventDefault();
@@ -285,8 +296,8 @@ taskManager.addTask(
 
 tareas = taskManager.tasks;
 
-    guardarTareas();
-    mostrarTareas();
+taskManager.save();
+taskManager.render();
 
     cambiarNebula(
         "celebrando",
@@ -360,8 +371,8 @@ window.addEventListener("pointerdown", function () {
 });
 // Iniciar el temporizador
 reiniciarTemporizadorNebula();
-// Mostrar las tareas al abrir el planificador
-mostrarTareas();
+// Mostrar las tareas guardadas al abrir el planificador
+taskManager.render();
 
 // Revisar las fechas de entrega
 revisarFechasTareas();

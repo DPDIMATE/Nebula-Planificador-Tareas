@@ -29,5 +29,19 @@ Archivo de Figma: [Nébula – Wireframe Sprint 1](https://www.figma.com/design/
 - HTML5
 - CSS
 - JavaScript
-- Bootstrap 
+- Bootstrap
+- Web Storage API (LocalStorage)
+- JSON
 - Git y GitHub
+
+## Funcionalidades
+
+- Crear nuevas tareas.
+- Validar los campos del formulario.
+- Visualizar las tareas registradas.
+- Asignar prioridades y categorías.
+- Cambiar el estado de las tareas.
+- Eliminar tareas.
+- Guardar las tareas en LocalStorage.
+- Recuperar las tareas después de recargar la página.
+- Mantener la numeración de las tareas mediante currentId.

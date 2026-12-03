@@ -48,8 +48,25 @@ class TaskManager {
     }
 
     save() {
-        localStorage.setItem("tareasNebula", JSON.stringify(this.tasks));
+    const tasksJson = JSON.stringify(this.tasks);
+    localStorage.setItem("tasks", tasksJson);
+
+    const currentId = String(this.currentId);
+    localStorage.setItem("currentId", currentId);
+}
+load() {
+    const tasksJson = localStorage.getItem("tasks");
+
+    if (tasksJson) {
+        this.tasks = JSON.parse(tasksJson);
     }
+
+    const currentId = localStorage.getItem("currentId");
+
+    if (currentId) {
+        this.currentId = Number(currentId);
+    }
+}
 
     render() {
         if (typeof this.renderCallback === "function") {
