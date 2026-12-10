@@ -19,6 +19,22 @@ const prioridadTarea = document.getElementById("prioridad-tarea");
 const categoriaTarea = document.getElementById("categoria-tarea");
 const estadoTarea = document.getElementById("estado-tarea");
 
+// Elementos de los filtros
+const buscarTarea = document.getElementById("buscar-tarea");
+const filtroEstado = document.getElementById("filtro-estado");
+const filtroPrioridad = document.getElementById("filtro-prioridad");
+const filtroCategoria = document.getElementById("filtro-categoria");
+const botonLimpiarFiltros = document.getElementById("boton-limpiar-filtros");
+
+// Elementos del temporizador de concentración
+const selectorTareaConcentracion = document.getElementById("selector-tarea-concentracion");
+const relojConcentracion = document.getElementById("reloj-concentracion");
+const estadoTemporizador = document.getElementById("estado-temporizador");
+const botonIniciarTemporizador = document.getElementById("boton-iniciar-temporizador");
+const botonPausarTemporizador = document.getElementById("boton-pausar-temporizador");
+const botonReiniciarTemporizador = document.getElementById("boton-reiniciar-temporizador");
+const alertaConcentracion = document.getElementById("alerta-concentracion");
+
 // Elementos de Nébula
 const imagenNebula = document.getElementById("robot-nebula");
 const mensajeNebula = document.getElementById("mensaje-nebula");
@@ -32,15 +48,111 @@ const expresionesNebula = {
     dormida: "IMG/nebula dormida.png"
 };
 
-// Variables del calendario y edición
+// Variables del calendario, edición y filtros
 let fechaCalendario = new Date();
 let fechaSeleccionada = null;
 let tareaEnEdicion = null;
+
+// Variables del temporizador
+const DURACION_CONCENTRACION = 25 * 60;
+let segundosRestantes = DURACION_CONCENTRACION;
+let intervaloConcentracion = null;
+let tareaConcentracionEnCurso = null;
 
 // Función para cambiar la expresión y el mensaje
 function cambiarNebula(expresion, mensaje) {
     imagenNebula.src = expresionesNebula[expresion];
     mensajeNebula.textContent = mensaje;
+}
+
+// Obtener el estado de una tarea
+function obtenerEstadoTarea(tarea) {
+    return tarea.estado ||
+        (tarea.completada ? "Completada" : "Pendiente");
+}
+
+// Normalizar texto para facilitar las búsquedas
+function normalizarTexto(texto) {
+    return String(texto || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim();
+}
+
+// Obtener una fecha en formato AAAA-MM-DD
+function obtenerClaveFecha(fecha) {
+    const anio = fecha.getFullYear();
+    const mes = String(fecha.getMonth() + 1).padStart(2, "0");
+    const dia = String(fecha.getDate()).padStart(2, "0");
+
+    return anio + "-" + mes + "-" + dia;
+}
+
+// Convertir una fecha de texto a fecha local
+function convertirFechaLocal(fecha) {
+    if (!fecha) {
+        return null;
+    }
+
+    const partes = fecha.split("-");
+
+    if (partes.length !== 3) {
+        return null;
+    }
+
+    const anio = Number(partes[0]);
+    const mes = Number(partes[1]) - 1;
+    const dia = Number(partes[2]);
+
+    const resultado = new Date(anio, mes, dia);
+    resultado.setHours(0, 0, 0, 0);
+
+    if (
+        resultado.getFullYear() !== anio ||
+        resultado.getMonth() !== mes ||
+        resultado.getDate() !== dia
+    ) {
+        return null;
+    }
+
+    return resultado;
+}
+
+// Identificar la situación de vencimiento de una tarea
+function obtenerSituacionFecha(tarea) {
+    if (
+        obtenerEstadoTarea(tarea) === "Completada" ||
+        !tarea.fecha
+    ) {
+        return "sin-alerta";
+    }
+
+    const fechaEntrega = convertirFechaLocal(tarea.fecha);
+
+    if (!fechaEntrega) {
+        return "sin-alerta";
+    }
+
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+
+    const manana = new Date(hoy);
+    manana.setDate(manana.getDate() + 1);
+
+    if (fechaEntrega < hoy) {
+        return "vencida";
+    }
+
+    if (fechaEntrega.getTime() === hoy.getTime()) {
+        return "hoy";
+    }
+
+    if (fechaEntrega.getTime() === manana.getTime()) {
+        return "manana";
+    }
+
+    return "sin-alerta";
 }
 
 // Validar el formulario
@@ -145,15 +257,6 @@ if (localStorage.getItem("tasks") === null) {
 
 let tareas = taskManager.tasks;
 
-// Obtener una fecha en formato AAAA-MM-DD
-function obtenerClaveFecha(fecha) {
-    const anio = fecha.getFullYear();
-    const mes = String(fecha.getMonth() + 1).padStart(2, "0");
-    const dia = String(fecha.getDate()).padStart(2, "0");
-
-    return anio + "-" + mes + "-" + dia;
-}
-
 // Obtener la fecha de Pascua de un año
 function obtenerPascua(anio) {
     const a = anio % 19;
@@ -251,13 +354,11 @@ function obtenerFestivosColombia(anio) {
 // Actualizar las estadísticas
 function actualizarEstadisticas() {
     const pendientes = tareas.filter(function(tarea) {
-        const estado = tarea.estado || (tarea.completada ? "Completada" : "Pendiente");
-        return estado === "Pendiente";
+        return obtenerEstadoTarea(tarea) === "Pendiente";
     }).length;
 
     const realizadas = tareas.filter(function(tarea) {
-        const estado = tarea.estado || (tarea.completada ? "Completada" : "Pendiente");
-        return estado === "Completada";
+        return obtenerEstadoTarea(tarea) === "Completada";
     }).length;
 
     const reabiertas = tareas.filter(function(tarea) {
@@ -275,6 +376,244 @@ function actualizarEstadisticas() {
     document.getElementById("stat-reabiertas").textContent = reabiertas;
     document.getElementById("stat-porcentaje").textContent = porcentaje + "%";
 }
+
+// Obtener las tareas que cumplen los filtros seleccionados
+function obtenerTareasFiltradas() {
+    const textoBusqueda = normalizarTexto(buscarTarea.value);
+    const estadoSeleccionado = filtroEstado.value;
+    const prioridadSeleccionada = filtroPrioridad.value;
+    const categoriaSeleccionada = filtroCategoria.value;
+
+    return tareas.filter(function(tarea) {
+        const coincideFecha = !fechaSeleccionada ||
+            tarea.fecha === fechaSeleccionada;
+
+        const coincideNombre = normalizarTexto(tarea.nombre)
+            .includes(textoBusqueda);
+
+        const coincideEstado = !estadoSeleccionado ||
+            obtenerEstadoTarea(tarea) === estadoSeleccionado;
+
+        const coincidePrioridad = !prioridadSeleccionada ||
+            tarea.prioridad === prioridadSeleccionada;
+
+        const coincideCategoria = !categoriaSeleccionada ||
+            tarea.categoria === categoriaSeleccionada;
+
+        return coincideFecha &&
+            coincideNombre &&
+            coincideEstado &&
+            coincidePrioridad &&
+            coincideCategoria;
+    });
+}
+
+// Limpiar todos los filtros
+function limpiarFiltros() {
+    buscarTarea.value = "";
+    filtroEstado.value = "";
+    filtroPrioridad.value = "";
+    filtroCategoria.value = "";
+
+    fechaSeleccionada = null;
+
+    mostrarTareas();
+}
+
+// Eventos de los filtros
+buscarTarea.addEventListener("input", mostrarTareas);
+filtroEstado.addEventListener("change", mostrarTareas);
+filtroPrioridad.addEventListener("change", mostrarTareas);
+filtroCategoria.addEventListener("change", mostrarTareas);
+botonLimpiarFiltros.addEventListener("click", limpiarFiltros);
+
+// Actualizar las tareas disponibles en el selector de concentración
+function actualizarSelectorTareas() {
+    const seleccionActual = selectorTareaConcentracion.value;
+
+    selectorTareaConcentracion.innerHTML = "";
+
+    const opcionLibre = document.createElement("option");
+    opcionLibre.value = "";
+    opcionLibre.textContent = "Concentración libre";
+
+    selectorTareaConcentracion.appendChild(opcionLibre);
+
+    const tareasActivas = tareas.filter(function(tarea) {
+        return obtenerEstadoTarea(tarea) !== "Completada";
+    });
+
+    tareasActivas.forEach(function(tarea) {
+        const opcion = document.createElement("option");
+
+        opcion.value = String(tarea.id);
+        opcion.textContent = tarea.nombre;
+
+        selectorTareaConcentracion.appendChild(opcion);
+    });
+
+    const seleccionExiste = tareasActivas.some(function(tarea) {
+        return String(tarea.id) === seleccionActual;
+    });
+
+    if (seleccionExiste) {
+        selectorTareaConcentracion.value = seleccionActual;
+    } else {
+        selectorTareaConcentracion.value = "";
+    }
+}
+
+// Mostrar el tiempo en formato minutos:segundos
+function actualizarRelojConcentracion() {
+    const minutos = Math.floor(segundosRestantes / 60);
+    const segundos = segundosRestantes % 60;
+
+    relojConcentracion.textContent =
+        String(minutos).padStart(2, "0") + ":" +
+        String(segundos).padStart(2, "0");
+}
+
+// Iniciar el temporizador
+function iniciarTemporizadorConcentracion() {
+    if (intervaloConcentracion !== null) {
+        return;
+    }
+
+    if (segundosRestantes === 0) {
+        reiniciarTemporizadorConcentracion();
+    }
+
+    const idTarea = selectorTareaConcentracion.value;
+
+    tareaConcentracionEnCurso = idTarea
+        ? taskManager.getTaskById(Number(idTarea))
+        : null;
+
+    const nombreTareaEnCurso = tareaConcentracionEnCurso
+        ? tareaConcentracionEnCurso.nombre
+        : "Concentración libre";
+
+    alertaConcentracion.classList.add("d-none");
+
+    estadoTemporizador.textContent =
+        "En concentración: " + nombreTareaEnCurso;
+
+    botonIniciarTemporizador.disabled = true;
+    botonPausarTemporizador.disabled = false;
+    selectorTareaConcentracion.disabled = true;
+
+    cambiarNebula(
+        "pensativa",
+        "¡Momento de concentrarnos! Estoy acompañándote."
+    );
+
+    intervaloConcentracion = setInterval(function() {
+        segundosRestantes--;
+
+        actualizarRelojConcentracion();
+
+        if (segundosRestantes <= 0) {
+            finalizarTemporizadorConcentracion();
+        }
+    }, 1000);
+}
+
+// Pausar el temporizador
+function pausarTemporizadorConcentracion() {
+    if (intervaloConcentracion === null) {
+        return;
+    }
+
+    clearInterval(intervaloConcentracion);
+    intervaloConcentracion = null;
+
+    botonIniciarTemporizador.disabled = false;
+    botonPausarTemporizador.disabled = true;
+    selectorTareaConcentracion.disabled = false;
+
+    estadoTemporizador.textContent = "Temporizador pausado";
+
+    cambiarNebula(
+        "saludando",
+        "Hiciste una pausa. Cuando quieras, continuamos."
+    );
+}
+
+// Reiniciar el temporizador
+function reiniciarTemporizadorConcentracion() {
+    clearInterval(intervaloConcentracion);
+    intervaloConcentracion = null;
+
+    segundosRestantes = DURACION_CONCENTRACION;
+    tareaConcentracionEnCurso = null;
+
+    actualizarRelojConcentracion();
+
+    botonIniciarTemporizador.disabled = false;
+    botonPausarTemporizador.disabled = true;
+    selectorTareaConcentracion.disabled = false;
+
+    estadoTemporizador.textContent = "Listo para comenzar";
+    alertaConcentracion.classList.add("d-none");
+
+    cambiarNebula(
+        "saludando",
+        "¡Empezamos de nuevo cuando estés lista!"
+    );
+}
+
+// Finalizar el temporizador
+function finalizarTemporizadorConcentracion() {
+    clearInterval(intervaloConcentracion);
+    intervaloConcentracion = null;
+
+    segundosRestantes = 0;
+    actualizarRelojConcentracion();
+
+    // Registrar una sesión solamente cuando termina completa
+    window.dispatchEvent(
+        new Event("nebula:pomodoro-completed")
+    );
+
+    botonIniciarTemporizador.disabled = false;
+    botonPausarTemporizador.disabled = true;
+    selectorTareaConcentracion.disabled = false;
+
+    const nombreTarea = tareaConcentracionEnCurso
+        ? tareaConcentracionEnCurso.nombre
+        : "tu sesión de concentración";
+
+    estadoTemporizador.textContent = "¡Sesión completada!";
+
+    alertaConcentracion.textContent =
+        "¡Excelente trabajo! Terminaste tus 25 minutos de concentración en " +
+        nombreTarea + ".";
+
+    alertaConcentracion.classList.remove("d-none");
+
+    cambiarNebula(
+        "celebrando",
+        "¡Lo lograste! Completaste una sesión de concentración. ¡Muy bien!"
+    );
+
+    tareaConcentracionEnCurso = null;
+}
+
+// Eventos del temporizador
+botonIniciarTemporizador.addEventListener(
+    "click",
+    iniciarTemporizadorConcentracion
+);
+
+botonPausarTemporizador.addEventListener(
+    "click",
+    pausarTemporizadorConcentracion
+);
+
+botonReiniciarTemporizador.addEventListener(
+    "click",
+    reiniciarTemporizadorConcentracion
+);
 
 // Mostrar el calendario mensual
 function mostrarCalendario() {
@@ -409,7 +748,7 @@ function mostrarCalendario() {
             <div class="mt-3">
                 <p class="mb-2">Filtro por fecha: <strong>${fechaSeleccionada}</strong></p>
                 <button type="button" class="btn btn-outline-light btn-sm" data-accion="todas">
-                    Mostrar todas las tareas
+                    Quitar filtro de fecha
                 </button>
             </div>
         `;
@@ -463,8 +802,7 @@ function iniciarEdicion(tarea) {
     prioridadTarea.value = tarea.prioridad;
     categoriaTarea.value = tarea.categoria;
 
-    estadoTarea.value = tarea.estado ||
-        (tarea.completada ? "Completada" : "Pendiente");
+    estadoTarea.value = obtenerEstadoTarea(tarea);
 
     botonGuardarTarea.textContent = "Guardar cambios";
     botonCancelarEdicion.classList.remove("d-none");
@@ -506,11 +844,42 @@ botonCancelarEdicion.addEventListener("click", cancelarEdicion);
 function mostrarTareas() {
     contenedorTareas.innerHTML = "";
 
-    const tareasVisibles = fechaSeleccionada
-        ? tareas.filter(function(tarea) {
-            return tarea.fecha === fechaSeleccionada;
-        })
-        : tareas;
+    const tareasVisibles = obtenerTareasFiltradas();
+
+    const tareasVencidas = tareas.filter(function(tarea) {
+        return obtenerSituacionFecha(tarea) === "vencida";
+    });
+
+    const hayFiltrosActivos =
+        buscarTarea.value.trim() !== "" ||
+        filtroEstado.value !== "" ||
+        filtroPrioridad.value !== "" ||
+        filtroCategoria.value !== "" ||
+        fechaSeleccionada !== null;
+
+    // Aviso general de tareas vencidas
+    if (tareasVencidas.length > 0) {
+        const alertaVencidas = document.createElement("div");
+        alertaVencidas.classList.add("col-12");
+
+        const mensajeAlerta = document.createElement("div");
+        mensajeAlerta.classList.add("alert", "alert-danger");
+        mensajeAlerta.setAttribute("role", "alert");
+
+        const tituloAlerta = document.createElement("strong");
+        tituloAlerta.textContent = "¡Tienes tareas vencidas! ";
+
+        const detalleAlerta = document.createElement("span");
+        detalleAlerta.textContent =
+            "Hay " + tareasVencidas.length +
+            (tareasVencidas.length === 1
+                ? " tarea pendiente cuya fecha de entrega ya pasó."
+                : " tareas pendientes cuyas fechas de entrega ya pasaron.");
+
+        mensajeAlerta.append(tituloAlerta, detalleAlerta);
+        alertaVencidas.appendChild(mensajeAlerta);
+        contenedorTareas.appendChild(alertaVencidas);
+    }
 
     if (fechaSeleccionada) {
         const mensajeFiltro = document.createElement("div");
@@ -526,8 +895,8 @@ function mostrarTareas() {
         const mensajeVacio = document.createElement("div");
         mensajeVacio.classList.add("col-12", "text-center", "py-3");
 
-        mensajeVacio.textContent = fechaSeleccionada
-            ? "No tienes tareas programadas para este día."
+        mensajeVacio.textContent = hayFiltrosActivos
+            ? "No se encontraron tareas con los filtros seleccionados."
             : "Todavía no tienes tareas registradas.";
 
         contenedorTareas.appendChild(mensajeVacio);
@@ -544,20 +913,46 @@ function mostrarTareas() {
         cuerpo.classList.add("card-body");
         cuerpo.dataset.taskId = tarea.id;
 
+        // Título de la tarea
         const titulo = document.createElement("h5");
         titulo.classList.add("card-title");
         titulo.textContent = tarea.nombre;
 
+        titulo.style.overflowWrap = "anywhere";
+        titulo.style.wordBreak = "break-all";
+        titulo.style.whiteSpace = "normal";
+        titulo.style.maxWidth = "100%";
+        titulo.style.display = "-webkit-box";
+        titulo.style.webkitBoxOrient = "vertical";
+        titulo.style.webkitLineClamp = "2";
+        titulo.style.overflow = "hidden";
+
         const identificador = document.createElement("p");
         identificador.textContent = "ID: " + tarea.id;
 
+        // Descripción de la tarea
         const descripcion = document.createElement("p");
         descripcion.classList.add("card-text");
         descripcion.textContent = tarea.descripcion;
 
+        descripcion.style.overflowWrap = "anywhere";
+        descripcion.style.wordBreak = "break-all";
+        descripcion.style.whiteSpace = "normal";
+        descripcion.style.maxWidth = "100%";
+        descripcion.style.display = "-webkit-box";
+        descripcion.style.webkitBoxOrient = "vertical";
+        descripcion.style.webkitLineClamp = "4";
+        descripcion.style.overflow = "hidden";
+
         const fecha = document.createElement("p");
         fecha.classList.add("card-text");
         fecha.textContent = "Fecha de entrega: " + tarea.fecha;
+
+        const situacionFecha = obtenerSituacionFecha(tarea);
+
+        if (situacionFecha === "vencida") {
+            fecha.classList.add("text-danger", "fw-bold");
+        }
 
         const prioridad = document.createElement("p");
         prioridad.classList.add("card-text");
@@ -570,8 +965,7 @@ function mostrarTareas() {
         const estado = document.createElement("span");
         estado.classList.add("badge");
 
-        const estadoActual = tarea.estado ||
-            (tarea.completada ? "Completada" : "Pendiente");
+        const estadoActual = obtenerEstadoTarea(tarea);
 
         if (estadoActual === "Completada") {
             estado.classList.add("text-bg-success");
@@ -583,6 +977,21 @@ function mostrarTareas() {
         }
 
         estado.textContent = estadoActual;
+
+        // Etiqueta de vencimiento
+        const etiquetaVencimiento = document.createElement("span");
+        etiquetaVencimiento.classList.add("badge", "ms-2");
+
+        if (situacionFecha === "vencida") {
+            etiquetaVencimiento.classList.add("text-bg-danger");
+            etiquetaVencimiento.textContent = "Vencida";
+        } else if (situacionFecha === "hoy") {
+            etiquetaVencimiento.classList.add("text-bg-warning");
+            etiquetaVencimiento.textContent = "Vence hoy";
+        } else if (situacionFecha === "manana") {
+            etiquetaVencimiento.classList.add("text-bg-info");
+            etiquetaVencimiento.textContent = "Vence mañana";
+        }
 
         // Botón para editar
         const botonEditar = document.createElement("button");
@@ -608,7 +1017,6 @@ function mostrarTareas() {
         );
         botonEliminar.textContent = "Eliminar";
 
-        // Organización de la tarjeta
         cuerpo.append(
             titulo,
             identificador,
@@ -616,7 +1024,14 @@ function mostrarTareas() {
             fecha,
             prioridad,
             categoria,
-            estado,
+            estado
+        );
+
+        if (situacionFecha !== "sin-alerta") {
+            cuerpo.appendChild(etiquetaVencimiento);
+        }
+
+        cuerpo.append(
             document.createElement("br"),
             botonEditar,
             botonCompletar,
@@ -629,6 +1044,7 @@ function mostrarTareas() {
     });
 
     actualizarEstadisticas();
+    actualizarSelectorTareas();
     mostrarCalendario();
 }
 
@@ -662,9 +1078,12 @@ contenedorTareas.addEventListener("click", function(event) {
             return;
         }
 
-        const estabaCompletada = task.completada;
+        const estabaCompletada =
+            task.completada === true ||
+            task.estado === "Completada" ||
+            task.status === "DONE";
 
-        task.completada = !task.completada;
+        task.completada = !estabaCompletada;
         task.estado = task.completada ? "Completada" : "Pendiente";
         task.status = task.completada ? "DONE" : "PORHACER";
 
@@ -673,6 +1092,14 @@ contenedorTareas.addEventListener("click", function(event) {
         }
 
         taskManager.save();
+
+        // Registrar únicamente cuando pasa de pendiente a completada
+        if (!estabaCompletada && task.completada) {
+            window.dispatchEvent(
+                new Event("nebula:task-completed")
+            );
+        }
+
         taskManager.render();
 
         if (task.completada) {
@@ -739,6 +1166,15 @@ formulario.addEventListener("submit", function(event) {
     alertaFormulario.classList.add("d-none");
 
     if (tareaEnEdicion !== null) {
+        // Consultar el estado anterior antes de actualizar
+        const tareaAntesDeEditar = taskManager.getTaskById(tareaEnEdicion);
+
+        const estabaCompletada = tareaAntesDeEditar
+            ? tareaAntesDeEditar.completada === true ||
+              tareaAntesDeEditar.estado === "Completada" ||
+              tareaAntesDeEditar.status === "DONE"
+            : false;
+
         const actualizada = taskManager.updateTask(
             tareaEnEdicion,
             nombre.trim(),
@@ -759,6 +1195,14 @@ formulario.addEventListener("submit", function(event) {
         tareas = taskManager.tasks;
 
         taskManager.save();
+
+        // Registrar la tarea si cambió de pendiente a completada
+        if (!estabaCompletada && estado === "Completada") {
+            window.dispatchEvent(
+                new Event("nebula:task-completed")
+            );
+        }
+
         cancelarEdicion();
         taskManager.render();
 
@@ -782,6 +1226,14 @@ formulario.addEventListener("submit", function(event) {
     tareas = taskManager.tasks;
 
     taskManager.save();
+
+    // Registrar una tarea nueva creada como completada
+    if (estado === "Completada") {
+        window.dispatchEvent(
+            new Event("nebula:task-completed")
+        );
+    }
+
     taskManager.render();
 
     cambiarNebula(
@@ -792,38 +1244,43 @@ formulario.addEventListener("submit", function(event) {
     formulario.reset();
 });
 
-// Revisar si hay tareas próximas a vencer
+// Revisar las tareas vencidas y próximas a vencer
 function revisarFechasTareas() {
-    const hoy = new Date();
-    hoy.setHours(0, 0, 0, 0);
-
-    const manana = new Date(hoy);
-    manana.setDate(manana.getDate() + 1);
-
-    const tareasProximas = tareas.filter(function(tarea) {
-        const estado = tarea.estado ||
-            (tarea.completada ? "Completada" : "Pendiente");
-
-        if (estado === "Completada" || !tarea.fecha) {
-            return false;
-        }
-
-        const fechaEntrega = new Date(tarea.fecha + "T00:00:00");
-
-        return fechaEntrega.getTime() === hoy.getTime() ||
-            fechaEntrega.getTime() === manana.getTime();
+    const vencidas = tareas.filter(function(tarea) {
+        return obtenerSituacionFecha(tarea) === "vencida";
     });
 
-    if (tareasProximas.length === 1) {
+    const vencenHoy = tareas.filter(function(tarea) {
+        return obtenerSituacionFecha(tarea) === "hoy";
+    });
+
+    const vencenManana = tareas.filter(function(tarea) {
+        return obtenerSituacionFecha(tarea) === "manana";
+    });
+
+    if (vencidas.length > 0) {
         cambiarNebula(
             "pensativa",
-            "¡Atención! Tienes una misión próxima a vencer. ¡No la olvides! 💜"
+            "¡Atención! Tienes " + vencidas.length +
+            (vencidas.length === 1
+                ? " misión vencida. ¡Vamos a ponernos al día!"
+                : " misiones vencidas. ¡Vamos a ponernos al día!")
         );
-    } else if (tareasProximas.length > 1) {
+    } else if (vencenHoy.length > 0) {
         cambiarNebula(
             "pensativa",
-            "¡Atención! Tienes " + tareasProximas.length +
-            " misiones próximas a vencer. ¡Vamos con ellas! 💜"
+            "¡Atención! Tienes " + vencenHoy.length +
+            (vencenHoy.length === 1
+                ? " misión que vence hoy."
+                : " misiones que vencen hoy.")
+        );
+    } else if (vencenManana.length > 0) {
+        cambiarNebula(
+            "pensativa",
+            "¡Recuerda! Tienes " + vencenManana.length +
+            (vencenManana.length === 1
+                ? " misión que vence mañana."
+                : " misiones que vencen mañana.")
         );
     }
 }
@@ -859,7 +1316,7 @@ window.addEventListener("pointerdown", function() {
     console.log("Detecté un clic en la página");
 });
 
-// Iniciar el temporizador
+// Iniciar el temporizador de inactividad
 reiniciarTemporizadorNebula();
 
 // Mostrar las tareas guardadas al abrir el planificador
@@ -867,3 +1324,6 @@ taskManager.render();
 
 // Revisar las fechas de entrega
 revisarFechasTareas();
+
+// Mostrar el reloj inicial del modo concentración
+actualizarRelojConcentracion();

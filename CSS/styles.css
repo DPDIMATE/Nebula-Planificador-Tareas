@@ -473,3 +473,406 @@ header p {
 .panel-calendario table td small {
     color: #9b438f !important;
 }
+
+/* Mapa de planetas de Nébula */
+
+.seccion-planetas {
+    position: relative;
+    padding: 35px 25px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 25px;
+    background:
+        radial-gradient(circle at 15% 20%, rgba(168, 85, 247, 0.2), transparent 30%),
+        radial-gradient(circle at 85% 75%, rgba(255, 79, 216, 0.16), transparent 30%),
+        linear-gradient(135deg, #201b42, #171936 60%, #30204e);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+}
+
+.encabezado-planetas h2 {
+    color: var(--texto);
+    font-size: 2rem;
+    font-weight: 800;
+}
+
+.encabezado-planetas p {
+    color: var(--texto-secundario);
+}
+
+.subtitulo-planetas {
+    color: var(--turquesa);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 3px;
+}
+
+.resumen-planetas {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin: 30px 0;
+}
+
+.dato-espacial {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 210px;
+    padding: 15px 22px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 15px;
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.icono-dato-espacial {
+    color: var(--turquesa);
+    font-size: 2rem;
+}
+
+.dato-espacial strong {
+    display: block;
+    color: white;
+    font-size: 1.4rem;
+}
+
+.dato-espacial small {
+    color: var(--texto-secundario);
+}
+
+.mapa-planetas {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 35px 15px;
+    max-width: 1050px;
+    margin: 45px auto;
+    padding: 25px 10px;
+}
+
+.mapa-planetas::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 5%;
+    right: 5%;
+    border-top: 3px dashed rgba(255, 210, 100, 0.45);
+    transform: rotate(-8deg);
+    pointer-events: none;
+}
+
+.planeta-item {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 12px 5px;
+    border: 1px solid transparent;
+    border-radius: 18px;
+    background: transparent;
+    cursor: pointer;
+    transition: transform 0.25s ease, background 0.25s ease;
+}
+
+.planeta-item:hover:not(:disabled) {
+    transform: translateY(-8px) scale(1.04);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.numero-planeta {
+    display: grid;
+    width: 27px;
+    height: 27px;
+    place-items: center;
+    border-radius: 50%;
+    color: white;
+    font-size: 0.8rem;
+    font-weight: 800;
+    background: #7046b8;
+}
+
+.planeta-visual {
+    position: relative;
+    display: block;
+    width: 105px;
+    height: 105px;
+    border: 3px solid rgba(255, 255, 255, 0.35);
+    border-radius: 50%;
+    box-shadow:
+        inset -12px -10px 18px rgba(0, 0, 0, 0.45),
+        0 0 22px rgba(168, 85, 247, 0.35);
+    animation: flotar-planeta 4s ease-in-out infinite;
+}
+
+.planeta-item:nth-child(even) .planeta-visual {
+    animation-delay: -2s;
+}
+
+.planeta-lava {
+    background:
+        radial-gradient(circle at 30% 25%, #ffe77a 0 5%, transparent 6%),
+        radial-gradient(ellipse at 65% 70%, #ff3d22 0 20%, transparent 45%),
+        linear-gradient(135deg, #ffb52e, #f14a20 55%, #7f1e4d);
+    box-shadow: 0 0 28px rgba(255, 105, 35, 0.65);
+}
+
+.planeta-verde {
+    background:
+        repeating-linear-gradient(
+            165deg,
+            transparent 0 13px,
+            rgba(255, 255, 255, 0.3) 14px 18px
+        ),
+        linear-gradient(135deg, #a4f77a, #20c997 50%, #176b91);
+    box-shadow: 0 0 28px rgba(70, 240, 211, 0.5);
+}
+
+.planeta-azul {
+    background:
+        radial-gradient(circle at 30% 35%, #8ceaff 0 12%, transparent 13%),
+        radial-gradient(circle at 70% 65%, #c88bff 0 18%, transparent 19%),
+        linear-gradient(135deg, #2359c9, #5233a5 60%, #161d65);
+    box-shadow: 0 0 28px rgba(80, 150, 255, 0.6);
+}
+
+.planeta-cristal {
+    background:
+        radial-gradient(circle at 30% 30%, #fff3a1 0 8%, transparent 9%),
+        radial-gradient(circle at 70% 70%, #50e5ff 0 15%, transparent 16%),
+        linear-gradient(135deg, #ff9c32, #df4e55 55%, #3547a1);
+    box-shadow: 0 0 28px rgba(255, 145, 65, 0.6);
+}
+
+.planeta-ondas {
+    background:
+        repeating-linear-gradient(
+            155deg,
+            #f5f1ff 0 12px,
+            #e95b7a 13px 24px,
+            #467de1 25px 37px
+        );
+    box-shadow: 0 0 28px rgba(100, 140, 255, 0.5);
+}
+
+.planeta-oscuro {
+    background:
+        radial-gradient(circle at 35% 30%, #777b8d 0 8%, transparent 9%),
+        linear-gradient(135deg, #777b87, #282b39 55%, #10111c);
+    box-shadow: 0 0 28px rgba(130, 130, 160, 0.35);
+}
+
+.planeta-rocoso {
+    background:
+        radial-gradient(circle at 25% 30%, #9b73c9 0 10%, transparent 11%),
+        radial-gradient(circle at 70% 65%, #67428f 0 20%, transparent 21%),
+        linear-gradient(135deg, #4b286f, #251b46 60%, #100f28);
+    box-shadow: 0 0 28px rgba(155, 90, 220, 0.4);
+}
+
+.planeta-portal {
+    background:
+        radial-gradient(circle, #e9c9ff 0 5%, #9c4dff 10%, #24104f 40%, #090b20 75%);
+    box-shadow:
+        0 0 18px #9c4dff,
+        0 0 38px rgba(156, 77, 255, 0.65);
+}
+
+.estrellas-planeta,
+.detalle-estrellas {
+    display: flex;
+    gap: 5px;
+    font-size: 1.1rem;
+}
+
+.estrella-activa {
+    color: #ffd45c;
+    text-shadow: 0 0 8px rgba(255, 212, 92, 0.7);
+}
+
+.estrella-inactiva {
+    color: #777487;
+}
+
+.nombre-planeta {
+    color: var(--texto);
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.planeta-bloqueado {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.planeta-bloqueado .planeta-visual {
+    filter: grayscale(0.85) brightness(0.65);
+}
+
+.candado-planeta {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.3);
+    font-size: 1.8rem;
+}
+
+.planeta-completado .planeta-visual {
+    border-color: #ffd45c;
+    box-shadow:
+        0 0 18px #ffd45c,
+        0 0 35px rgba(255, 212, 92, 0.4);
+}
+
+.detalle-mision-nebula {
+    max-width: 700px;
+    margin: 30px auto 10px;
+    padding: 25px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.07);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+.detalle-encabezado {
+    text-align: center;
+}
+
+.detalle-nivel {
+    color: var(--turquesa);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.detalle-encabezado h3 {
+    margin: 8px 0;
+    color: white;
+    font-weight: 800;
+}
+
+.detalle-encabezado p,
+.progreso-mision p {
+    color: var(--texto-secundario);
+}
+
+.detalle-estrellas {
+    justify-content: center;
+    margin: 18px 0;
+    font-size: 1.7rem;
+}
+
+.progreso-mision-texto {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+    color: white;
+}
+
+.barra-progreso-nebula {
+    height: 12px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.barra-progreso-nebula-valor {
+    height: 100%;
+    border-radius: 20px;
+    background: linear-gradient(90deg, #46f0d3, #a855f7, #ff4fd8);
+    transition: width 0.4s ease;
+}
+
+.progreso-mision p {
+    margin-top: 10px;
+    font-size: 0.9rem;
+}
+
+.recompensa-mision {
+    margin-top: 18px;
+    padding: 13px;
+    border-radius: 12px;
+    color: #ffe49a;
+    text-align: center;
+    background: rgba(255, 212, 92, 0.1);
+}
+
+.leyenda-planetas {
+    color: var(--texto-secundario);
+    font-size: 0.9rem;
+}
+
+@keyframes flotar-planeta {
+    0%, 100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-9px);
+    }
+}
+
+@media (max-width: 600px) {
+    .seccion-planetas {
+        padding: 25px 12px;
+    }
+
+    .mapa-planetas {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 25px 8px;
+    }
+
+    .mapa-planetas::before {
+        display: none;
+    }
+
+    .planeta-visual {
+        width: 85px;
+        height: 85px;
+    }
+
+    .nombre-planeta {
+        font-size: 0.78rem;
+    }
+
+    .dato-espacial {
+        width: 100%;
+    }
+
+    .detalle-mision-nebula {
+        padding: 18px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .planeta-visual {
+        animation: none;
+    }
+}
+
+
+/* Controlar textos demasiado largos en las tarjetas de tareas */
+#contenedor-tareas .card {
+    width: 100%;
+    min-width: 0;
+}
+
+#contenedor-tareas .card-body {
+    min-width: 0;
+    overflow: hidden;
+}
+
+#contenedor-tareas .card-title,
+#contenedor-tareas .card-text {
+    max-width: 100%;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-all !important;
+}
