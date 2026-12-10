@@ -1,128 +1,447 @@
+
 <!DOCTYPE html>
 <html lang="es">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nebula | Planificador de Tareas</title>
+    <title>Nébula | Planificador de Tareas</title>
 
-    <!-- bootstrap -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <!--estilos propios -->
     <link rel="stylesheet" href="CSS/styles.css">
-
-
 </head>
 
 <body>
-<div class="camino-galactico">
-    <span class="estrella-camino estrella-uno"></span>
-    <span class="estrella-camino estrella-dos"></span>
-    <span class="estrella-camino estrella-tres"></span>
-</div>
-    <main class="container-fluid px-lg-5 py-5">
 
-        <!--encabezado de nebula -->
+    <div class="camino-galactico">
+        <span class="estrella-camino estrella-uno"></span>
+        <span class="estrella-camino estrella-dos"></span>
+        <span class="estrella-camino estrella-tres"></span>
+    </div>
+
+    <main class="container-fluid px-3 px-lg-5 py-4">
+
         <header class="text-center mb-5">
-            <h1>Nebula</h1>
+            <h1>Nébula</h1>
             <p>Tu pequeño universo de productividad</p>
             <p>Organiza tus tareas, avanza a tu ritmo y celebra cada logro.</p>
         </header>
-        <!--formulario para crear tareas -->
-        <section id="nueva-tarea" class="mb-5">
+
+        <section id="resumen-productividad" class="mb-5">
+
             <div class="mb-4">
-                <h2> Nueva tarea</h2>
-                <p>Organiza tu próxima misión en el universo Nébula.</p>
+                <h2>Tu espacio de productividad</h2>
+                <p>Observa tus avances y continúa alcanzando tus metas.</p>
             </div>
 
-            <form id="formulario-tarea" novalidate>
-                <div id="alerta-formulario" class="alert alert-danger d-none" role="alert"></div>
-                <div class="row g-3">
+            <div class="row g-3">
 
-                    <div class="col-md-6">
-                        <label for="nombre-tarea" class="form-label">Nombre de la tarea</label>
-                        <input type="text" class="form-control" id="nombre-tarea" placeholder="Ej. Estudiar JavaScript"
-                            required>
+                <div class="col-6 col-lg-3">
+                    <article class="estadistica-card">
+                        <h3>Pendientes</h3>
+                        <p id="stat-pendientes">--</p>
+                    </article>
+                </div>
+
+                <div class="col-6 col-lg-3">
+                    <article class="estadistica-card">
+                        <h3>Realizadas</h3>
+                        <p id="stat-realizadas">--</p>
+                    </article>
+                </div>
+
+                <div class="col-6 col-lg-3">
+                    <article class="estadistica-card">
+                        <h3>Reabiertas</h3>
+                        <p id="stat-reabiertas">--</p>
+                    </article>
+                </div>
+
+                <div class="col-6 col-lg-3">
+                    <article class="estadistica-card">
+                        <h3>Completado</h3>
+                        <p id="stat-porcentaje">--</p>
+                    </article>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Mapa de progreso espacial -->
+        <section id="progreso-espacial" class="seccion-planetas mt-5 mb-5">
+
+            <div class="encabezado-planetas text-center mb-4">
+                <span class="subtitulo-planetas">TU VIAJE POR EL UNIVERSO</span>
+                <h2>Explora la galaxia de Nébula</h2>
+                <p>Completa misiones, consigue estrellas y desbloquea nuevos planetas.</p>
+            </div>
+
+            <div class="resumen-planetas">
+
+                <div class="dato-espacial">
+                    <span class="icono-dato-espacial">✦</span>
+                    <div>
+                        <strong id="contador-tareas-nebula">0</strong>
+                        <small>Tareas completadas</small>
+                    </div>
+                </div>
+
+                <div class="dato-espacial">
+                    <span class="icono-dato-espacial">◉</span>
+                    <div>
+                        <strong id="contador-pomodoros-nebula">0</strong>
+                        <small>Sesiones de concentración</small>
+                    </div>
+                </div>
+
+            </div>
+
+            <div id="mapa-planetas-nebula" class="mapa-planetas">
+                <!-- Los planetas se generan desde JavaScript -->
+            </div>
+
+            <div
+                id="detalle-mision-nebula"
+                class="detalle-mision-nebula d-none"
+                aria-live="polite">
+                <!-- Aquí aparece la misión seleccionada -->
+            </div>
+
+            <p class="leyenda-planetas text-center mt-3">
+                Selecciona un planeta desbloqueado para consultar tu misión.
+            </p>
+
+        </section>
+
+        <div class="row g-4 align-items-start">
+
+            <div class="col-12 col-lg-5">
+
+                <section id="nueva-tarea">
+
+                    <div class="mb-4">
+                        <h2>Nueva tarea</h2>
+                        <p>Organiza tu próxima misión en el universo Nébula.</p>
                     </div>
 
-                    <div class="col-md-6">
-                        <label for="fecha-tarea" class="form-label">Fecha de entrega</label>
-                        <input type="date" class="form-control" id="fecha-tarea" required>
+                    <form id="formulario-tarea" novalidate>
+
+                        <div id="alerta-formulario"
+                            class="alert alert-danger d-none"
+                            role="alert">
+                        </div>
+
+                        <div class="row g-3">
+
+                            <div class="col-12">
+                                <label for="nombre-tarea" class="form-label">
+                                    Nombre de la tarea
+                                </label>
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="nombre-tarea"
+                                    placeholder="Ej. Estudiar JavaScript"
+                                    required>
+                            </div>
+
+                            <div class="col-12">
+                                <label for="fecha-tarea" class="form-label">
+                                    Fecha de entrega
+                                </label>
+                                <input
+                                    type="date"
+                                    class="form-control"
+                                    id="fecha-tarea"
+                                    required>
+                            </div>
+
+                            <div class="col-12">
+                                <label for="descripcion-tarea" class="form-label">
+                                    Descripción
+                                </label>
+                                <textarea
+                                    class="form-control"
+                                    id="descripcion-tarea"
+                                    rows="3"
+                                    placeholder="Describe lo que necesitas hacer..."
+                                    required></textarea>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label for="prioridad-tarea" class="form-label">
+                                    Prioridad
+                                </label>
+                                <select class="form-select" id="prioridad-tarea" required>
+                                    <option value="" selected disabled>
+                                        Selecciona una prioridad
+                                    </option>
+                                    <option value="Alta">Alta</option>
+                                    <option value="Media">Media</option>
+                                    <option value="Baja">Baja</option>
+                                </select>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label for="categoria-tarea" class="form-label">
+                                    Categoría
+                                </label>
+                                <select class="form-select" id="categoria-tarea" required>
+                                    <option value="" selected disabled>
+                                        Selecciona una categoría
+                                    </option>
+                                    <option value="Estudio">Estudio</option>
+                                    <option value="Trabajo">Trabajo</option>
+                                    <option value="Personal">Personal</option>
+                                    <option value="Otros">Otros</option>
+                                </select>
+                            </div>
+
+                            <div class="col-12">
+                                <label for="estado-tarea" class="form-label">
+                                    Estado
+                                </label>
+                                <select class="form-select" id="estado-tarea" required>
+                                    <option value="" selected disabled>
+                                        Selecciona un estado
+                                    </option>
+                                    <option value="Pendiente">Pendiente</option>
+                                    <option value="En progreso">En progreso</option>
+                                    <option value="Completada">Completada</option>
+                                </select>
+                            </div>
+
+                            <div class="col-12">
+                                <button
+                                    type="submit"
+                                    id="boton-guardar-tarea"
+                                    class="btn btn-primary w-100">
+                                    + Agregar tarea
+                                </button>
+
+                                <button
+                                    type="button"
+                                    id="boton-cancelar-edicion"
+                                    class="btn btn-secondary w-100 mt-2 d-none">
+                                    Cancelar edición
+                                </button>
+                            </div>
+
+                        </div>
+                    </form>
+                </section>
+            </div>
+
+            <div class="col-12 col-lg-7">
+
+                <section id="lista-tareas">
+
+                    <div class="mb-4">
+                        <h2>Mis tareas</h2>
+                        <p>Organiza tus actividades y alcanza tus objetivos.</p>
                     </div>
 
-                    <div class="col-12">
-                        <label for="descripcion-tarea" class="form-label">Descripción</label>
-                        <textarea class="form-control" id="descripcion-tarea" rows="3"
-                            placeholder="Describe lo que necesitas hacer..." required></textarea>
+                    <div class="card mb-4">
+                        <div class="card-body">
+
+                            <h3 class="h5 mb-3">Buscar y filtrar tareas</h3>
+
+                            <div class="row g-3">
+
+                                <div class="col-12">
+                                    <label for="buscar-tarea" class="form-label">
+                                        Buscar por nombre
+                                    </label>
+                                    <input
+                                        type="search"
+                                        class="form-control"
+                                        id="buscar-tarea"
+                                        placeholder="Escribe el nombre de una tarea...">
+                                </div>
+
+                                <div class="col-12 col-md-4">
+                                    <label for="filtro-estado" class="form-label">
+                                        Estado
+                                    </label>
+                                    <select class="form-select" id="filtro-estado">
+                                        <option value="">Todos</option>
+                                        <option value="Pendiente">Pendiente</option>
+                                        <option value="En progreso">En progreso</option>
+                                        <option value="Completada">Completada</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-12 col-md-4">
+                                    <label for="filtro-prioridad" class="form-label">
+                                        Prioridad
+                                    </label>
+                                    <select class="form-select" id="filtro-prioridad">
+                                        <option value="">Todas</option>
+                                        <option value="Alta">Alta</option>
+                                        <option value="Media">Media</option>
+                                        <option value="Baja">Baja</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-12 col-md-4">
+                                    <label for="filtro-categoria" class="form-label">
+                                        Categoría
+                                    </label>
+                                    <select class="form-select" id="filtro-categoria">
+                                        <option value="">Todas</option>
+                                        <option value="Estudio">Estudio</option>
+                                        <option value="Trabajo">Trabajo</option>
+                                        <option value="Personal">Personal</option>
+                                        <option value="Otros">Otros</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-12">
+                                    <button
+                                        type="button"
+                                        id="boton-limpiar-filtros"
+                                        class="btn btn-outline-secondary w-100">
+                                        Limpiar filtros
+                                    </button>
+                                </div>
+
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="col-md-6">
-                        <label for="prioridad-tarea" class="form-label">Prioridad</label>
-                        <select class="form-select" id="prioridad-tarea" required>
-                            <option value="" selected disabled>Selecciona una prioridad</option>
-                            <option value="Alta">Alta</option>
-                            <option value="Media">Media</option>
-                            <option value="Baja">Baja</option>
-                        </select>
+                    <div class="row g-3" id="contenedor-tareas">
                     </div>
 
-                    <div class="col-md-6">
-                        <label for="categoria-tarea" class="form-label">Categoría</label>
-                        <select class="form-select" id="categoria-tarea" required>
-                            <option value="" selected disabled>Selecciona una categoría</option>
-                            <option value="Estudio">Estudio</option>
-                            <option value="Trabajo">Trabajo</option>
-                            <option value="Personal">Personal</option>
-                            <option value="Otros">Otros</option>
-                        </select>
-                    </div>
+                </section>
+            </div>
 
-                    <div class="col-md-6">
-                        <label for="estado-tarea" class="form-label">Estado</label>
-                        <select class="form-select" id="estado-tarea" required>
-                            <option value="" selected disabled>Selecciona un estado</option>
-                            <option value="Pendiente">Pendiente</option>
-                            <option value="En progreso">En progreso</option>
-                            <option value="Completada">Completada</option>
-                        </select>
-                    </div>
-                    <div class="col-12">
-                        <button type="submit" class="btn btn-primary">
-                            + Agregar tarea
-                        </button>
+        </div>
+
+        <section id="modo-concentracion" class="mt-5">
+
+            <div class="mb-4">
+                <h2>Modo concentración</h2>
+                <p>Dedica 25 minutos a una misión y avanza sin distracciones.</p>
+            </div>
+
+            <div class="row justify-content-center">
+                <div class="col-12 col-lg-7">
+
+                    <div class="card text-center">
+                        <div class="card-body p-4">
+
+                            <h3 class="h5 mb-3">Temporizador Pomodoro</h3>
+
+                            <div class="mb-4">
+                                <label
+                                    for="selector-tarea-concentracion"
+                                    class="form-label">
+                                    ¿En qué tarea te vas a concentrar?
+                                </label>
+
+                                <select
+                                    class="form-select"
+                                    id="selector-tarea-concentracion">
+                                    <option value="">
+                                        Concentración libre
+                                    </option>
+                                </select>
+                            </div>
+
+                            <p
+                                id="reloj-concentracion"
+                                class="display-1 fw-bold mb-2"
+                                aria-live="off">
+                                25:00
+                            </p>
+
+                            <p
+                                id="estado-temporizador"
+                                class="mb-4"
+                                aria-live="polite">
+                                Listo para comenzar
+                            </p>
+
+                            <div class="d-flex flex-wrap justify-content-center gap-2">
+
+                                <button
+                                    type="button"
+                                    id="boton-iniciar-temporizador"
+                                    class="btn btn-primary">
+                                    Iniciar
+                                </button>
+
+                                <button
+                                    type="button"
+                                    id="boton-pausar-temporizador"
+                                    class="btn btn-outline-secondary"
+                                    disabled>
+                                    Pausar
+                                </button>
+
+                                <button
+                                    type="button"
+                                    id="boton-reiniciar-temporizador"
+                                    class="btn btn-outline-danger">
+                                    Reiniciar
+                                </button>
+
+                            </div>
+
+                            <div
+                                id="alerta-concentracion"
+                                class="alert alert-success mt-4 mb-0 d-none"
+                                role="alert"
+                                aria-live="polite">
+                            </div>
+
+                        </div>
                     </div>
 
                 </div>
-            </form>
+            </div>
         </section>
-        <!-- seccion de tareas -->
-        <section id="lista-tareas">
+
+        <section id="seccion-calendario" class="mt-5">
+
             <div class="mb-4">
-                <h2>Mis tareas</h2>
-                <p>Organiza tus actividades y alcanza tus objetivos.</p>
+                <h2>Calendario de misiones</h2>
+                <p>Visualiza tus próximas misiones y fechas importantes.</p>
             </div>
 
-            <!-- lista de tarjetas -->
-            <div class="row" id="contenedor-tareas">
+            <div class="row g-4">
+
+                <div class="col-12 col-lg-7">
+                    <div class="panel-calendario">
+                        <h3>Calendario mensual</h3>
+                        <p>El calendario se incorporará en una etapa posterior.</p>
+                    </div>
+                </div>
+
             </div>
         </section>
 
     </main>
 
-
-    <!-- Mascota interactiva Nébula -->
     <div id="mascota-nebula" class="mascota-nebula">
 
         <div id="mensaje-nebula" class="mensaje-nebula" aria-live="polite">
             ¡Hola! ¿Lista para completar tus misiones?
         </div>
 
-        <img src="./IMG/robot nebula.png" alt="Nébula, tu asistente virtual" id="robot-nebula" class="imagen-nebula">
+        <img
+            src="./IMG/robot nebula.png"
+            alt="Nébula, tu asistente virtual"
+            id="robot-nebula"
+            class="imagen-nebula">
+
     </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
     <script src="js/taskManager.js"></script>
     <script src="js/index.js"></script>
+    <script src="js/planetMap.js"></script>
+
 </body>
 
 </html>
