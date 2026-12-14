@@ -5,7 +5,7 @@ class TaskManager {
         this.tasks = [];
         this.currentId = 0;
         this.renderCallback = null;
-        this.apiUrl = "http://localhost:8080/api/tasks";
+        this.apiUrl = "https://nebula-backend-2uly.onrender.com/api/tasks";
     }
 
     // Convertir una tarea del backend al formato del frontend
