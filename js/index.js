@@ -35,6 +35,15 @@ const botonPausarTemporizador = document.getElementById("boton-pausar-temporizad
 const botonReiniciarTemporizador = document.getElementById("boton-reiniciar-temporizador");
 const alertaConcentracion = document.getElementById("alerta-concentracion");
 
+// Elementos del reactor de concentración
+const anilloAvance = document.getElementById("anillo-avance");
+const experienciaAcumulada = document.getElementById("experiencia-acumulada");
+
+const RECOMPENSA_POMODORO = 25;
+const CIRCUNFERENCIA_ANILLO = 2 * Math.PI * 96;
+
+let experienciaNebula = Number(localStorage.getItem("nebula-xp")) || 0;
+
 // Elementos de Nébula
 const imagenNebula = document.getElementById("robot-nebula");
 const mensajeNebula = document.getElementById("mensaje-nebula");
@@ -241,21 +250,30 @@ const tareasIniciales = [
     }
 ];
 
-// Cargar las tareas guardadas
-taskManager.load();
 
-// Si es la primera vez que se abre la aplicación
-if (localStorage.getItem("tasks") === null) {
-    taskManager.tasks = tareasIniciales;
+// Cargar las tareas desde el backend
+let tareas = [];
 
-    taskManager.currentId = tareasIniciales.reduce(function(mayorId, tarea) {
-        return Math.max(mayorId, Number(tarea.id) || 0);
-    }, 0);
+async function iniciarPlanificador() {
+    try {
+        await taskManager.load();
 
-    taskManager.save();
+        tareas = taskManager.tasks;
+
+        taskManager.render();
+
+        console.log("Tareas cargadas desde PostgreSQL:", tareas);
+    } catch (error) {
+        console.error("Error al iniciar Nébula:", error);
+
+        cambiarNebula(
+            "pensativa",
+            "No pude conectar con el servidor. Verifica que el backend esté funcionando."
+        );
+    }
 }
 
-let tareas = taskManager.tasks;
+iniciarPlanificador();
 
 // Obtener la fecha de Pascua de un año
 function obtenerPascua(anio) {
@@ -319,7 +337,7 @@ function obtenerFestivosColombia(anio) {
         [11, 11, "Independencia de Cartagena"]
     ];
 
-    trasladables.forEach(function(festivo) {
+    trasladables.forEach(function (festivo) {
         agregar(
             trasladarAlLunes(fechaFija(festivo[0], festivo[1])),
             festivo[2]
@@ -351,19 +369,19 @@ function obtenerFestivosColombia(anio) {
     return festivos;
 }
 
-// Actualizar las estadísticas
+// Actualizar las estadísticas del panel de misión
 function actualizarEstadisticas() {
-    const pendientes = tareas.filter(function(tarea) {
+    const pendientes = tareas.filter(function (tarea) {
         return obtenerEstadoTarea(tarea) === "Pendiente";
     }).length;
 
-    const realizadas = tareas.filter(function(tarea) {
+    const realizadas = tareas.filter(function (tarea) {
         return obtenerEstadoTarea(tarea) === "Completada";
     }).length;
 
-    const reabiertas = tareas.filter(function(tarea) {
-        return tarea.reabierta === true;
-    }).length;
+    const reabiertas = tareas.reduce(function (total, tarea) {
+        return total + (Number(tarea.vecesReabierta) || 0);
+    }, 0);
 
     const total = tareas.length;
 
@@ -375,8 +393,15 @@ function actualizarEstadisticas() {
     document.getElementById("stat-realizadas").textContent = realizadas;
     document.getElementById("stat-reabiertas").textContent = reabiertas;
     document.getElementById("stat-porcentaje").textContent = porcentaje + "%";
-}
 
+    document.getElementById("stat-xp").textContent =
+        experienciaNebula + " XP acumulados";
+
+    const barraAvance = document.getElementById("barra-avance-orbita");
+
+    barraAvance.style.width = porcentaje + "%";
+    barraAvance.setAttribute("aria-valuenow", porcentaje);
+}
 // Obtener las tareas que cumplen los filtros seleccionados
 function obtenerTareasFiltradas() {
     const textoBusqueda = normalizarTexto(buscarTarea.value);
@@ -384,7 +409,7 @@ function obtenerTareasFiltradas() {
     const prioridadSeleccionada = filtroPrioridad.value;
     const categoriaSeleccionada = filtroCategoria.value;
 
-    return tareas.filter(function(tarea) {
+    return tareas.filter(function (tarea) {
         const coincideFecha = !fechaSeleccionada ||
             tarea.fecha === fechaSeleccionada;
 
@@ -439,11 +464,11 @@ function actualizarSelectorTareas() {
 
     selectorTareaConcentracion.appendChild(opcionLibre);
 
-    const tareasActivas = tareas.filter(function(tarea) {
+    const tareasActivas = tareas.filter(function (tarea) {
         return obtenerEstadoTarea(tarea) !== "Completada";
     });
 
-    tareasActivas.forEach(function(tarea) {
+    tareasActivas.forEach(function (tarea) {
         const opcion = document.createElement("option");
 
         opcion.value = String(tarea.id);
@@ -452,7 +477,7 @@ function actualizarSelectorTareas() {
         selectorTareaConcentracion.appendChild(opcion);
     });
 
-    const seleccionExiste = tareasActivas.some(function(tarea) {
+    const seleccionExiste = tareasActivas.some(function (tarea) {
         return String(tarea.id) === seleccionActual;
     });
 
@@ -463,7 +488,7 @@ function actualizarSelectorTareas() {
     }
 }
 
-// Mostrar el tiempo en formato minutos:segundos
+// Actualizar el reloj y el anillo de progreso
 function actualizarRelojConcentracion() {
     const minutos = Math.floor(segundosRestantes / 60);
     const segundos = segundosRestantes % 60;
@@ -471,6 +496,31 @@ function actualizarRelojConcentracion() {
     relojConcentracion.textContent =
         String(minutos).padStart(2, "0") + ":" +
         String(segundos).padStart(2, "0");
+
+    const progreso =
+        (DURACION_CONCENTRACION - segundosRestantes) /
+        DURACION_CONCENTRACION;
+
+    const desplazamiento =
+        CIRCUNFERENCIA_ANILLO * progreso;
+
+    anilloAvance.style.strokeDasharray = CIRCUNFERENCIA_ANILLO;
+    anilloAvance.style.strokeDashoffset = desplazamiento;
+}
+
+// Actualizar la experiencia acumulada
+function actualizarExperienciaNebula() {
+    experienciaAcumulada.textContent =
+        experienciaNebula + " XP acumulados";
+}
+
+// Entregar la recompensa por completar una sesión
+function otorgarExperienciaPomodoro() {
+    experienciaNebula += RECOMPENSA_POMODORO;
+
+    localStorage.setItem("nebula-xp", experienciaNebula);
+
+    actualizarExperienciaNebula();
 }
 
 // Iniciar el temporizador
@@ -507,7 +557,7 @@ function iniciarTemporizadorConcentracion() {
         "¡Momento de concentrarnos! Estoy acompañándote."
     );
 
-    intervaloConcentracion = setInterval(function() {
+    intervaloConcentracion = setInterval(function () {
         segundosRestantes--;
 
         actualizarRelojConcentracion();
@@ -570,6 +620,9 @@ function finalizarTemporizadorConcentracion() {
     segundosRestantes = 0;
     actualizarRelojConcentracion();
 
+    // Entregar experiencia por completar los 25 minutos
+    otorgarExperienciaPomodoro();
+
     // Registrar una sesión solamente cuando termina completa
     window.dispatchEvent(
         new Event("nebula:pomodoro-completed")
@@ -587,13 +640,13 @@ function finalizarTemporizadorConcentracion() {
 
     alertaConcentracion.textContent =
         "¡Excelente trabajo! Terminaste tus 25 minutos de concentración en " +
-        nombreTarea + ".";
+        nombreTarea + ". ¡Ganaste 25 XP!";
 
     alertaConcentracion.classList.remove("d-none");
 
     cambiarNebula(
         "celebrando",
-        "¡Lo lograste! Completaste una sesión de concentración. ¡Muy bien!"
+        "¡Lo lograste! Completaste una sesión y ganaste 25 XP. ¡Muy bien!"
     );
 
     tareaConcentracionEnCurso = null;
@@ -646,7 +699,7 @@ function mostrarCalendario() {
 
     const tareasPorFecha = {};
 
-    tareas.forEach(function(tarea) {
+    tareas.forEach(function (tarea) {
         if (tarea.fecha) {
             tareasPorFecha[tarea.fecha] =
                 (tareasPorFecha[tarea.fecha] || 0) + 1;
@@ -668,9 +721,9 @@ function mostrarCalendario() {
             <table class="table table-bordered text-center align-middle">
                 <thead>
                     <tr>
-                        ${nombresDias.map(function(dia) {
-                            return `<th scope="col">${dia}</th>`;
-                        }).join("")}
+                        ${nombresDias.map(function (dia) {
+        return `<th scope="col">${dia}</th>`;
+    }).join("")}
                     </tr>
                 </thead>
                 <tbody>
@@ -718,12 +771,12 @@ function mostrarCalendario() {
                     >
                         ${numeroDia}
                         ${cantidadTareas > 0
-                            ? `<span class="badge text-bg-dark">${cantidadTareas}</span>`
-                            : ""}
+                    ? `<span class="badge text-bg-dark">${cantidadTareas}</span>`
+                    : ""}
                     </button>
                     ${nombreFestivo
-                        ? `<small class="d-block text-warning">${nombreFestivo}</small>`
-                        : ""}
+                    ? `<small class="d-block text-warning">${nombreFestivo}</small>`
+                    : ""}
                 </td>
             `;
         }
@@ -759,7 +812,7 @@ function mostrarCalendario() {
 
 // Eventos del calendario
 if (panelCalendario) {
-    panelCalendario.addEventListener("click", function(event) {
+    panelCalendario.addEventListener("click", function (event) {
         const boton = event.target.closest("button");
 
         if (!boton) {
@@ -846,7 +899,7 @@ function mostrarTareas() {
 
     const tareasVisibles = obtenerTareasFiltradas();
 
-    const tareasVencidas = tareas.filter(function(tarea) {
+    const tareasVencidas = tareas.filter(function (tarea) {
         return obtenerSituacionFecha(tarea) === "vencida";
     });
 
@@ -902,9 +955,9 @@ function mostrarTareas() {
         contenedorTareas.appendChild(mensajeVacio);
     }
 
-    tareasVisibles.forEach(function(tarea) {
+    tareasVisibles.forEach(function (tarea) {
         const tarjeta = document.createElement("div");
-        tarjeta.classList.add("col-md-6", "col-lg-4", "mb-4");
+        tarjeta.classList.add("col-12", "col-md-6", "col-lg-4", "mb-3", "tarjeta-tarea");
 
         const card = document.createElement("div");
         card.classList.add("card", "h-100");
@@ -1006,10 +1059,9 @@ function mostrarTareas() {
             "btn", "btn-primary", "mt-3", "me-2", "done-button"
         );
 
-        botonCompletar.textContent = tarea.completada
+        botonCompletar.textContent = estadoActual === "Completada"
             ? "Reabrir tarea"
             : "Completar";
-
         // Botón para eliminar
         const botonEliminar = document.createElement("button");
         botonEliminar.classList.add(
@@ -1052,7 +1104,7 @@ function mostrarTareas() {
 taskManager.renderCallback = mostrarTareas;
 
 // Eventos para editar, completar y eliminar tareas
-contenedorTareas.addEventListener("click", function(event) {
+contenedorTareas.addEventListener("click", async function (event) {
     // Editar una tarea
     if (event.target.classList.contains("edit-button")) {
         const parentTask = event.target.parentElement;
@@ -1089,6 +1141,7 @@ contenedorTareas.addEventListener("click", function(event) {
 
         if (estabaCompletada && !task.completada) {
             task.reabierta = true;
+            task.vecesReabierta = (Number(task.vecesReabierta) || 0) + 1;
         }
 
         taskManager.save();
@@ -1128,7 +1181,7 @@ contenedorTareas.addEventListener("click", function(event) {
                 cancelarEdicion();
             }
 
-            taskManager.deleteTask(taskId);
+            await taskManager.deleteTask(taskId);
             tareas = taskManager.tasks;
 
             taskManager.save();
@@ -1138,7 +1191,7 @@ contenedorTareas.addEventListener("click", function(event) {
 });
 
 // Registrar una nueva tarea o guardar cambios
-formulario.addEventListener("submit", function(event) {
+formulario.addEventListener("submit", async function (event) {
     event.preventDefault();
 
     const nombre = nombreTarea.value;
@@ -1170,12 +1223,10 @@ formulario.addEventListener("submit", function(event) {
         const tareaAntesDeEditar = taskManager.getTaskById(tareaEnEdicion);
 
         const estabaCompletada = tareaAntesDeEditar
-            ? tareaAntesDeEditar.completada === true ||
-              tareaAntesDeEditar.estado === "Completada" ||
-              tareaAntesDeEditar.status === "DONE"
+            ? obtenerEstadoTarea(tareaAntesDeEditar) === "Completada"
             : false;
 
-        const actualizada = taskManager.updateTask(
+        const actualizada = await taskManager.updateTask(
             tareaEnEdicion,
             nombre.trim(),
             descripcion.trim(),
@@ -1193,6 +1244,20 @@ formulario.addEventListener("submit", function(event) {
         }
 
         tareas = taskManager.tasks;
+
+        // Registrar cuando una misión completada vuelve a estar pendiente
+        const tareaActualizada = taskManager.getTaskById(tareaEnEdicion);
+
+        if (
+            estabaCompletada &&
+            estado !== "Completada" &&
+            tareaActualizada
+        ) {
+            tareaActualizada.reabierta = true;
+
+            tareaActualizada.vecesReabierta =
+                (Number(tareaActualizada.vecesReabierta) || 0) + 1;
+        }
 
         taskManager.save();
 
@@ -1214,7 +1279,7 @@ formulario.addEventListener("submit", function(event) {
         return;
     }
 
-    taskManager.addTask(
+    await taskManager.addTask(
         nombre.trim(),
         descripcion.trim(),
         fecha,
@@ -1246,15 +1311,15 @@ formulario.addEventListener("submit", function(event) {
 
 // Revisar las tareas vencidas y próximas a vencer
 function revisarFechasTareas() {
-    const vencidas = tareas.filter(function(tarea) {
+    const vencidas = tareas.filter(function (tarea) {
         return obtenerSituacionFecha(tarea) === "vencida";
     });
 
-    const vencenHoy = tareas.filter(function(tarea) {
+    const vencenHoy = tareas.filter(function (tarea) {
         return obtenerSituacionFecha(tarea) === "hoy";
     });
 
-    const vencenManana = tareas.filter(function(tarea) {
+    const vencenManana = tareas.filter(function (tarea) {
         return obtenerSituacionFecha(tarea) === "manana";
     });
 
@@ -1298,7 +1363,7 @@ function reiniciarTemporizadorNebula() {
         );
     }
 
-    temporizadorNebula = setTimeout(function() {
+    temporizadorNebula = setTimeout(function () {
         cambiarNebula(
             "dormida",
             "Zzz... Me tomaré una siestecita. 😴💜"
@@ -1312,7 +1377,7 @@ document.addEventListener("keydown", reiniciarTemporizadorNebula);
 document.addEventListener("scroll", reiniciarTemporizadorNebula);
 window.addEventListener("pointerdown", reiniciarTemporizadorNebula);
 
-window.addEventListener("pointerdown", function() {
+window.addEventListener("pointerdown", function () {
     console.log("Detecté un clic en la página");
 });
 
@@ -1325,5 +1390,8 @@ taskManager.render();
 // Revisar las fechas de entrega
 revisarFechasTareas();
 
-// Mostrar el reloj inicial del modo concentración
+// Mostrar el reloj inicial y el progreso del reactor
 actualizarRelojConcentracion();
+
+// Mostrar la experiencia acumulada
+actualizarExperienciaNebula();

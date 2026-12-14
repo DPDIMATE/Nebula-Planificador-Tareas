@@ -1,103 +1,193 @@
 
 // Administrador de tareas
 class TaskManager {
-    constructor(currentId = 0) {
+    constructor() {
         this.tasks = [];
-        this.currentId = currentId;
+        this.currentId = 0;
         this.renderCallback = null;
+        this.apiUrl = "http://localhost:8080/api/tasks";
     }
 
-    // Agregar una tarea
-    addTask(nombre, descripcion, fecha, prioridad, categoria, estado) {
-        this.currentId++;
+    // Convertir una tarea del backend al formato del frontend
+    convertirTarea(tarea) {
+        const estado = tarea.status || "Pendiente";
 
-        this.tasks.push({
-            id: this.currentId,
-            nombre: nombre,
-            descripcion: descripcion,
-            fecha: fecha,
-            prioridad: prioridad,
-            categoria: categoria,
+        return {
+            id: Number(tarea.id),
+            nombre: tarea.name,
+            descripcion: tarea.description || "",
+            fecha: tarea.dueDate,
+            prioridad: tarea.priority,
+            categoria: tarea.category,
             estado: estado,
             status: estado === "Completada" ? "DONE" : "PORHACER",
             completada: estado === "Completada"
+        };
+    }
+
+    // Consultar las tareas del backend
+    async load() {
+        const respuesta = await fetch(this.apiUrl);
+
+        if (!respuesta.ok) {
+            throw new Error("No se pudieron cargar las tareas.");
+        }
+
+        let tareasBackend = await respuesta.json();
+
+        // Recuperar las tareas antiguas del navegador si la base está vacía
+        if (
+            tareasBackend.length === 0 &&
+            localStorage.getItem("nebula-migracion-completada") !== "true"
+        ) {
+            const tareasLocales = JSON.parse(
+                localStorage.getItem("tasks") || "[]"
+            );
+
+            for (const tarea of tareasLocales) {
+                const nuevaTarea = {
+                    name: tarea.nombre,
+                    description: tarea.descripcion,
+                    dueDate: tarea.fecha,
+                    priority: tarea.prioridad,
+                    category: tarea.categoria,
+                    status: tarea.estado ||
+                        (tarea.completada ? "Completada" : "Pendiente")
+                };
+
+                const respuestaCreacion = await fetch(this.apiUrl, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(nuevaTarea)
+                });
+
+                if (!respuestaCreacion.ok) {
+                    throw new Error("No se pudieron trasladar las tareas guardadas.");
+                }
+            }
+
+            localStorage.setItem("nebula-migracion-completada", "true");
+
+            const nuevaRespuesta = await fetch(this.apiUrl);
+
+            if (!nuevaRespuesta.ok) {
+                throw new Error("No se pudieron consultar las tareas trasladadas.");
+            }
+
+            tareasBackend = await nuevaRespuesta.json();
+        }
+
+        this.tasks = tareasBackend.map(tarea => this.convertirTarea(tarea));
+
+        this.currentId = this.tasks.reduce(
+            (mayorId, tarea) => Math.max(mayorId, tarea.id),
+            0
+        );
+
+        return this.tasks;
+    }
+
+    // Agregar una tarea
+    async addTask(nombre, descripcion, fecha, prioridad, categoria, estado) {
+        const nuevaTarea = {
+            name: nombre,
+            description: descripcion,
+            dueDate: fecha,
+            priority: prioridad,
+            category: categoria,
+            status: estado
+        };
+
+        const respuesta = await fetch(this.apiUrl, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(nuevaTarea)
         });
+
+        if (!respuesta.ok) {
+            throw new Error("No se pudo guardar la tarea.");
+        }
+
+        const tareaGuardada = await respuesta.json();
+        const tareaConvertida = this.convertirTarea(tareaGuardada);
+
+        this.tasks.push(tareaConvertida);
+        this.currentId = Math.max(this.currentId, tareaConvertida.id);
+
+        return tareaConvertida;
     }
 
     // Actualizar una tarea existente
-    updateTask(taskId, nombre, descripcion, fecha, prioridad, categoria, estado) {
-        const task = this.getTaskById(taskId);
+    async updateTask(taskId, nombre, descripcion, fecha, prioridad, categoria, estado) {
+        const tarea = this.getTaskById(taskId);
 
-        if (!task) {
+        if (!tarea) {
             return false;
         }
 
-        const estabaCompletada = task.completada;
+        const tareaActualizada = {
+            name: nombre,
+            description: descripcion,
+            dueDate: fecha,
+            priority: prioridad,
+            category: categoria,
+            status: estado
+        };
 
-        task.nombre = nombre;
-        task.descripcion = descripcion;
-        task.fecha = fecha;
-        task.prioridad = prioridad;
-        task.categoria = categoria;
-        task.estado = estado;
-        task.completada = estado === "Completada";
-        task.status = task.completada ? "DONE" : "PORHACER";
+        const respuesta = await fetch(this.apiUrl + "/" + taskId, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(tareaActualizada)
+        });
 
-        if (estabaCompletada && !task.completada) {
-            task.reabierta = true;
+        if (!respuesta.ok) {
+            throw new Error("No se pudo actualizar la tarea.");
         }
+
+        const tareaGuardada = await respuesta.json();
+        const indice = this.tasks.findIndex(
+            tarea => Number(tarea.id) === Number(taskId)
+        );
+
+        this.tasks[indice] = {
+            ...tarea,
+            ...this.convertirTarea(tareaGuardada)
+        };
 
         return true;
     }
 
     // Eliminar una tarea
-    deleteTask(taskId) {
-        const newTasks = [];
+    async deleteTask(taskId) {
+        const respuesta = await fetch(this.apiUrl + "/" + taskId, {
+            method: "DELETE"
+        });
 
-        for (let task of this.tasks) {
-            if (task.id !== taskId) {
-                newTasks.push(task);
-            }
+        if (!respuesta.ok) {
+            throw new Error("No se pudo eliminar la tarea.");
         }
 
-        this.tasks = newTasks;
+        this.tasks = this.tasks.filter(
+            tarea => Number(tarea.id) !== Number(taskId)
+        );
     }
 
     // Buscar una tarea por su ID
     getTaskById(taskId) {
-        let foundTask;
-
-        for (let task of this.tasks) {
-            if (task.id === taskId) {
-                foundTask = task;
-            }
-        }
-
-        return foundTask;
+        return this.tasks.find(
+            tarea => Number(tarea.id) === Number(taskId)
+        );
     }
 
-    // Guardar las tareas en localStorage
+    // Mantener la función de actualización de la vista
     save() {
-        const tasksJson = JSON.stringify(this.tasks);
-        localStorage.setItem("tasks", tasksJson);
-
-        const currentId = String(this.currentId);
-        localStorage.setItem("currentId", currentId);
-    }
-
-    // Cargar las tareas guardadas
-    load() {
-        const tasksJson = localStorage.getItem("tasks");
-
-        if (tasksJson) {
-            this.tasks = JSON.parse(tasksJson);
-        }
-
-        const currentId = localStorage.getItem("currentId");
-
-        if (currentId) {
-            this.currentId = Number(currentId);
-        }
+        // Las tareas ahora se guardan en PostgreSQL.
     }
 
     // Actualizar la vista de tareas

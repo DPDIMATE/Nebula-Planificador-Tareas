@@ -13,6 +13,12 @@
 
 <body>
 
+    <div class="decoracion-universo">
+        <div class="planeta planeta-uno"></div>
+        <div class="planeta planeta-dos"></div>
+        <div class="planeta planeta-tres"></div>
+    </div>
+
     <div class="camino-galactico">
         <span class="estrella-camino estrella-uno"></span>
         <span class="estrella-camino estrella-dos"></span>
@@ -27,91 +33,100 @@
             <p>Organiza tus tareas, avanza a tu ritmo y celebra cada logro.</p>
         </header>
 
-        <section id="resumen-productividad" class="mb-5">
+<section id="resumen-productividad" class="mb-5">
 
-            <div class="mb-4">
-                <h2>Tu espacio de productividad</h2>
-                <p>Observa tus avances y continúa alcanzando tus metas.</p>
-            </div>
+    <div class="mb-4">
+        <h2>Centro de estado de misión</h2>
+        <p>Consulta tus indicadores y observa cómo avanza tu universo.</p>
+    </div>
 
-            <div class="row g-3">
+    <div class="row g-3">
 
-                <div class="col-6 col-lg-3">
-                    <article class="estadistica-card">
-                        <h3>Pendientes</h3>
-                        <p id="stat-pendientes">--</p>
-                    </article>
+        <div class="col-6 col-lg-3">
+            <article class="estadistica-card tarjeta-pendientes">
+                <div class="estadistica-encabezado">
+                    <div class="estadistica-icono">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <circle cx="12" cy="12" r="4"></circle>
+                            <path d="M12 2v3 M22 12h-3"></path>
+                        </svg>
+                    </div>
+                    <span class="estadistica-etiqueta">EN ESPERA</span>
                 </div>
 
-                <div class="col-6 col-lg-3">
-                    <article class="estadistica-card">
-                        <h3>Realizadas</h3>
-                        <p id="stat-realizadas">--</p>
-                    </article>
+                <h3>Misiones pendientes</h3>
+                <p id="stat-pendientes">0</p>
+                <small>Objetivos por completar</small>
+            </article>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <article class="estadistica-card tarjeta-realizadas">
+                <div class="estadistica-encabezado">
+                    <div class="estadistica-icono">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"></path>
+                        </svg>
+                    </div>
+                    <span class="estadistica-etiqueta">COMPLETADAS</span>
                 </div>
 
-                <div class="col-6 col-lg-3">
-                    <article class="estadistica-card">
-                        <h3>Reabiertas</h3>
-                        <p id="stat-reabiertas">--</p>
-                    </article>
+                <h3>Misiones logradas</h3>
+                <p id="stat-realizadas">0</p>
+                <small id="stat-xp">0 XP acumulados</small>
+            </article>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <article class="estadistica-card tarjeta-reabiertas">
+                <div class="estadistica-encabezado">
+                    <div class="estadistica-icono">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M3 12a9 9 0 0 1 15-6l3 3"></path>
+                            <path d="M21 3v6h-6"></path>
+                            <path d="M21 12a9 9 0 0 1-15 6l-3-3"></path>
+                            <path d="M3 21v-6h6"></path>
+                        </svg>
+                    </div>
+                    <span class="estadistica-etiqueta">REACTIVADAS</span>
                 </div>
 
-                <div class="col-6 col-lg-3">
-                    <article class="estadistica-card">
-                        <h3>Completado</h3>
-                        <p id="stat-porcentaje">--</p>
-                    </article>
+                <h3>Misiones reactivadas</h3>
+                <p id="stat-reabiertas">0</p>
+                <small>Misiones que retomaste</small>
+            </article>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <article class="estadistica-card tarjeta-orbita">
+                <div class="estadistica-encabezado">
+                    <div class="estadistica-icono">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="2"></circle>
+                            <ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-30 12 12)"></ellipse>
+                            <circle cx="20" cy="7" r="1"></circle>
+                        </svg>
+                    </div>
+                    <span class="estadistica-etiqueta">PROGRESO</span>
                 </div>
 
-            </div>
-        </section>
+                <h3>Avance de órbita</h3>
+                <p id="stat-porcentaje">0%</p>
 
-        <!-- Mapa de progreso espacial -->
-        <section id="progreso-espacial" class="seccion-planetas mt-5 mb-5">
-
-            <div class="encabezado-planetas text-center mb-4">
-                <span class="subtitulo-planetas">TU VIAJE POR EL UNIVERSO</span>
-                <h2>Explora la galaxia de Nébula</h2>
-                <p>Completa misiones, consigue estrellas y desbloquea nuevos planetas.</p>
-            </div>
-
-            <div class="resumen-planetas">
-
-                <div class="dato-espacial">
-                    <span class="icono-dato-espacial">✦</span>
-                    <div>
-                        <strong id="contador-tareas-nebula">0</strong>
-                        <small>Tareas completadas</small>
+                <div class="barra-orbita">
+                    <div id="barra-avance-orbita" class="progreso-orbita"
+                        role="progressbar" aria-label="Avance de órbita"
+                        aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                     </div>
                 </div>
 
-                <div class="dato-espacial">
-                    <span class="icono-dato-espacial">◉</span>
-                    <div>
-                        <strong id="contador-pomodoros-nebula">0</strong>
-                        <small>Sesiones de concentración</small>
-                    </div>
-                </div>
+                <small>Progreso de tus misiones</small>
+            </article>
+        </div>
 
-            </div>
-
-            <div id="mapa-planetas-nebula" class="mapa-planetas">
-                <!-- Los planetas se generan desde JavaScript -->
-            </div>
-
-            <div
-                id="detalle-mision-nebula"
-                class="detalle-mision-nebula d-none"
-                aria-live="polite">
-                <!-- Aquí aparece la misión seleccionada -->
-            </div>
-
-            <p class="leyenda-planetas text-center mt-3">
-                Selecciona un planeta desbloqueado para consultar tu misión.
-            </p>
-
-        </section>
+    </div>
+</section>
 
         <div class="row g-4 align-items-start">
 
@@ -126,9 +141,7 @@
 
                     <form id="formulario-tarea" novalidate>
 
-                        <div id="alerta-formulario"
-                            class="alert alert-danger d-none"
-                            role="alert">
+                        <div id="alerta-formulario" class="alert alert-danger d-none" role="alert">
                         </div>
 
                         <div class="row g-3">
@@ -137,35 +150,23 @@
                                 <label for="nombre-tarea" class="form-label">
                                     Nombre de la tarea
                                 </label>
-                                <input
-                                    type="text"
-                                    class="form-control"
-                                    id="nombre-tarea"
-                                    placeholder="Ej. Estudiar JavaScript"
-                                    required>
+                                <input type="text" class="form-control" id="nombre-tarea"
+                                    placeholder="Ej. Estudiar JavaScript" required>
                             </div>
 
                             <div class="col-12">
                                 <label for="fecha-tarea" class="form-label">
                                     Fecha de entrega
                                 </label>
-                                <input
-                                    type="date"
-                                    class="form-control"
-                                    id="fecha-tarea"
-                                    required>
+                                <input type="date" class="form-control" id="fecha-tarea" required>
                             </div>
 
                             <div class="col-12">
                                 <label for="descripcion-tarea" class="form-label">
                                     Descripción
                                 </label>
-                                <textarea
-                                    class="form-control"
-                                    id="descripcion-tarea"
-                                    rows="3"
-                                    placeholder="Describe lo que necesitas hacer..."
-                                    required></textarea>
+                                <textarea class="form-control" id="descripcion-tarea" rows="3"
+                                    placeholder="Describe lo que necesitas hacer..." required></textarea>
                             </div>
 
                             <div class="col-12 col-md-6">
@@ -212,16 +213,11 @@
                             </div>
 
                             <div class="col-12">
-                                <button
-                                    type="submit"
-                                    id="boton-guardar-tarea"
-                                    class="btn btn-primary w-100">
+                                <button type="submit" id="boton-guardar-tarea" class="btn btn-primary w-100">
                                     + Agregar tarea
                                 </button>
 
-                                <button
-                                    type="button"
-                                    id="boton-cancelar-edicion"
+                                <button type="button" id="boton-cancelar-edicion"
                                     class="btn btn-secondary w-100 mt-2 d-none">
                                     Cancelar edición
                                 </button>
@@ -252,10 +248,7 @@
                                     <label for="buscar-tarea" class="form-label">
                                         Buscar por nombre
                                     </label>
-                                    <input
-                                        type="search"
-                                        class="form-control"
-                                        id="buscar-tarea"
+                                    <input type="search" class="form-control" id="buscar-tarea"
                                         placeholder="Escribe el nombre de una tarea...">
                                 </div>
 
@@ -297,9 +290,7 @@
                                 </div>
 
                                 <div class="col-12">
-                                    <button
-                                        type="button"
-                                        id="boton-limpiar-filtros"
+                                    <button type="button" id="boton-limpiar-filtros"
                                         class="btn btn-outline-secondary w-100">
                                         Limpiar filtros
                                     </button>
@@ -317,109 +308,152 @@
 
         </div>
 
-        <section id="modo-concentracion" class="mt-5">
+        <!-- Mapa de planetas de Nébula -->
 
-            <div class="mb-4">
-                <h2>Modo concentración</h2>
-                <p>Dedica 25 minutos a una misión y avanza sin distracciones.</p>
+        <section class="seccion-planetas mt-5 mb-5">
+
+            <div class="encabezado-planetas text-center mb-4">
+                <h2>Tu universo de misiones</h2>
+                <p>Completa tus tareas y sesiones de concentración para descubrir nuevos planetas.</p>
             </div>
 
-            <div class="row justify-content-center">
-                <div class="col-12 col-lg-7">
+            <div class="row g-3 justify-content-center mb-4">
 
-                    <div class="card text-center">
+                <div class="col-6 col-md-4">
+                    <article class="estadistica-card text-center">
+                        <h3>Tareas completadas</h3>
+                        <p id="contador-tareas-nebula">0</p>
+                    </article>
+                </div>
+
+                <div class="col-6 col-md-4">
+                    <article class="estadistica-card text-center">
+                        <h3>Sesiones Pomodoro</h3>
+                        <p id="contador-pomodoros-nebula">0</p>
+                    </article>
+                </div>
+
+            </div>
+
+            <div class="mapa-planetas" id="mapa-planetas-nebula">
+            </div>
+
+            <div id="detalle-mision-nebula" class="detalle-mision-nebula d-none">
+            </div>
+
+        </section>
+
+        <!-- Modo concentración y calendario -->
+
+        <div class="row g-4 mt-5 align-items-stretch">
+
+            <!-- Modo concentración -->
+
+            <div class="col-12 col-lg-6">
+
+                <section id="modo-concentracion" class="h-100">
+
+                    <div class="mb-4">
+                        <h2>Modo concentración</h2>
+                        <p>Dedica 25 minutos a una misión y avanza sin distracciones.</p>
+                    </div>
+
+                    <div class="card text-center h-100 reactor-concentracion">
                         <div class="card-body p-4">
 
-                            <h3 class="h5 mb-3">Temporizador Pomodoro</h3>
+                            <h3 class="h5 mb-3 titulo-mision">
+    <span class="icono-radar" aria-hidden="true">◎</span>
+    Configuración de misión
+</h3>
+                            <p class="texto-reactor">Enfoca tu energía en una misión.</p>
 
-                            <div class="mb-4">
-                                <label
-                                    for="selector-tarea-concentracion"
-                                    class="form-label">
-                                    ¿En qué tarea te vas a concentrar?
+                            <div class="mb-4 text-start">
+                                <label for="selector-tarea-concentracion" class="form-label">
+                                    Selecciona tu misión
                                 </label>
 
-                                <select
-                                    class="form-select"
-                                    id="selector-tarea-concentracion">
-                                    <option value="">
-                                        Concentración libre
-                                    </option>
+                                <select class="form-select" id="selector-tarea-concentracion">
+                                    <option value="">Concentración libre</option>
                                 </select>
                             </div>
 
-                            <p
-                                id="reloj-concentracion"
-                                class="display-1 fw-bold mb-2"
-                                aria-live="off">
-                                25:00
+                            <div class="reactor-temporizador mx-auto mb-3">
+                                <svg class="anillo-progreso" viewBox="0 0 220 220" aria-hidden="true">
+                                    <circle class="anillo-fondo" cx="110" cy="110" r="96"></circle>
+                                    <circle class="anillo-avance" id="anillo-avance" cx="110" cy="110" r="96">
+                                    </circle>
+                                </svg>
+
+                                <div class="contenido-reloj">
+                                    <p id="reloj-concentracion" class="reloj-reactor mb-1" aria-live="off">
+                                        25:00
+                                    </p>
+                                    <span class="etiqueta-reactor">TIEMPO RESTANTE</span>
+                                </div>
+                            </div>
+
+                            <p id="estado-temporizador" class="estado-reactor mb-4" aria-live="polite">
+                                Reactor listo para comenzar
                             </p>
 
-                            <p
-                                id="estado-temporizador"
-                                class="mb-4"
-                                aria-live="polite">
-                                Listo para comenzar
-                            </p>
+                            <div class="recompensa-reactor mb-4">
+                                <span>Recompensa por sesión</span>
+                                <strong>+25 XP</strong>
+                                <small id="experiencia-acumulada">0 XP acumulados</small>
+                            </div>
 
                             <div class="d-flex flex-wrap justify-content-center gap-2">
 
-                                <button
-                                    type="button"
-                                    id="boton-iniciar-temporizador"
-                                    class="btn btn-primary">
+                                <button type="button" id="boton-iniciar-temporizador" class="btn btn-primary">
                                     Iniciar
                                 </button>
 
-                                <button
-                                    type="button"
-                                    id="boton-pausar-temporizador"
-                                    class="btn btn-outline-secondary"
-                                    disabled>
+                                <button type="button" id="boton-pausar-temporizador"
+                                    class="btn btn-outline-secondary" disabled>
                                     Pausar
                                 </button>
 
-                                <button
-                                    type="button"
-                                    id="boton-reiniciar-temporizador"
+                                <button type="button" id="boton-reiniciar-temporizador"
                                     class="btn btn-outline-danger">
                                     Reiniciar
                                 </button>
 
                             </div>
 
-                            <div
-                                id="alerta-concentracion"
-                                class="alert alert-success mt-4 mb-0 d-none"
-                                role="alert"
-                                aria-live="polite">
+                            <div id="alerta-concentracion" class="alert alert-success mt-4 mb-0 d-none"
+                                role="alert" aria-live="polite">
                             </div>
 
                         </div>
                     </div>
 
-                </div>
-            </div>
-        </section>
+                </section>
 
-        <section id="seccion-calendario" class="mt-5">
-
-            <div class="mb-4">
-                <h2>Calendario de misiones</h2>
-                <p>Visualiza tus próximas misiones y fechas importantes.</p>
             </div>
 
-            <div class="row g-4">
+            <!-- Calendario de misiones -->
 
-                <div class="col-12 col-lg-7">
-                    <div class="panel-calendario">
+            <div class="col-12 col-lg-6">
+
+                <section id="seccion-calendario" class="h-100">
+
+                    <div class="mb-4">
+                        <h2>Calendario de misiones</h2>
+                        <p>Visualiza tus próximas misiones y fechas importantes.</p>
+                    </div>
+
+                    <div class="panel-calendario h-100">
+
                         <h3>Calendario mensual</h3>
                         <p>El calendario se incorporará en una etapa posterior.</p>
+
                     </div>
-                </div>
+
+                </section>
 
             </div>
-        </section>
+
+        </div>
 
     </main>
 
@@ -429,19 +463,14 @@
             ¡Hola! ¿Lista para completar tus misiones?
         </div>
 
-        <img
-            src="./IMG/robot nebula.png"
-            alt="Nébula, tu asistente virtual"
-            id="robot-nebula"
-            class="imagen-nebula">
+        <img src="./IMG/robot nebula.png" alt="Nébula, tu asistente virtual" id="robot-nebula" class="imagen-nebula">
 
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
     <script src="js/taskManager.js"></script>
-    <script src="js/index.js"></script>
     <script src="js/planetMap.js"></script>
-
+    <script src="js/index.js"></script>
 </body>
 
 </html>
