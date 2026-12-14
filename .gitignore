@@ -1,0 +1,17 @@
+# Java y Maven
+backend/target/
+backend/.idea/
+backend/*.iml
+
+# IntelliJ
+.idea/
+*.iml
+
+# Archivos locales y secretos
+.env
+.env.*
+!.env.example
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
