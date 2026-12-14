@@ -1,4 +1,3 @@
-
 // Administrador de tareas
 class TaskManager {
     constructor() {
@@ -145,6 +144,8 @@ class TaskManager {
             },
             body: JSON.stringify(tareaActualizada)
         });
+console.log("Respuesta del PUT:", respuesta.status);
+console.log("Estado enviado:", tareaActualizada.status);
 
         if (!respuesta.ok) {
             throw new Error("No se pudo actualizar la tarea.");
@@ -184,10 +185,40 @@ class TaskManager {
             tarea => Number(tarea.id) === Number(taskId)
         );
     }
-
     // Mantener la función de actualización de la vista
-    save() {
-        // Las tareas ahora se guardan en PostgreSQL.
+    async save(taskId) {
+        const tarea = this.getTaskById(taskId);
+
+        if (!tarea) {
+            return false;
+        }
+
+        const tareaActualizada = {
+            name: tarea.nombre,
+            description: tarea.descripcion,
+            dueDate: tarea.fecha,
+            priority: tarea.prioridad,
+            category: tarea.categoria,
+            status: tarea.estado
+        };
+
+        const respuesta = await fetch(this.apiUrl + "/" + taskId, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(tareaActualizada)
+        });
+
+        if (!respuesta.ok) {
+            throw new Error("No se pudo guardar el estado de la tarea.");
+        }
+
+        const tareaGuardada = await respuesta.json();
+
+        Object.assign(tarea, this.convertirTarea(tareaGuardada));
+
+        return true;
     }
 
     // Actualizar la vista de tareas

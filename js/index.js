@@ -1144,13 +1144,25 @@ contenedorTareas.addEventListener("click", async function (event) {
             task.vecesReabierta = (Number(task.vecesReabierta) || 0) + 1;
         }
 
-        taskManager.save();
+        try {
+            await taskManager.save(taskId);
+        } catch (error) {
+            console.error("Error al actualizar el estado:", error);
+
+            await taskManager.load();
+            taskManager.render();
+
+            cambiarNebula(
+                "pensativa",
+                "No pude guardar el cambio. Inténtalo nuevamente."
+            );
+
+            return;
+        }
 
         // Registrar únicamente cuando pasa de pendiente a completada
         if (!estabaCompletada && task.completada) {
-            window.dispatchEvent(
-                new Event("nebula:task-completed")
-            );
+            window.dispatchEvent(new Event("nebula:task-completed"));
         }
 
         taskManager.render();
